@@ -2,7 +2,9 @@
 
 ![MIT](https://img.shields.io/badge/license-MIT-blue) ![Android](https://img.shields.io/badge/Android-13%2B-green) ![macOS](https://img.shields.io/badge/receiver-macOS-black) ![Status](https://img.shields.io/badge/status-experimental-orange)
 
-DJI Osmo Pocket 4에서 촬영을 마치면 갤럭시가 새 MP4를 가져옵니다. 일반 Wi-Fi로 돌아오면 Tailscale을 통해 지정한 Mac 한 대로 원본을 보내고 SHA-256을 대조합니다. 카메라와 휴대폰의 원본은 자동 삭제하지 않습니다.
+**휴대폰 없이 맥북으로 가져오려면 [맥북 직접 연결 안내](mac/README.md)를 먼저 확인하세요.** 맥북 로그인 때 자동 감지를 시작하고, 선택한 두 번째 Mac에도 SSH로 원본을 복사해 SHA-256을 대조할 수 있습니다. 카메라 Wi-Fi 연결 중에는 맥북 인터넷이 끊길 수 있습니다.
+
+아래는 갤럭시를 사용하는 기존 방식입니다. 두 수집기를 같은 카메라에 동시에 연결하지 마세요. 카메라와 휴대폰의 원본은 자동 삭제하지 않습니다.
 
 ## 팀원이 처음 사용할 때
 

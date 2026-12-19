@@ -28,3 +28,9 @@ gradle.properties
 baseline.txt
 inbox/
 outbox/
+mac/PocketLink.app/
+mac/PocketRead
+mac/Return
+mac/Reader/.build/
+camera.json
+forward.json
