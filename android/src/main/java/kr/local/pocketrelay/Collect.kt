@@ -28,10 +28,9 @@ open class Collect: Service() {
         File(filesDir,"events").appendText("${System.currentTimeMillis()} $s locked=$locked\n")
     }
     fun note(s:String)=Notification.Builder(this,"collect").setSmallIcon(android.R.drawable.stat_sys_download)
-        .setContentTitle("포켓4 전송").setContentText(s).setOngoing(true).build()
+        .setContentTitle("포켓4 전송").setContentText(s).setOnlyAlertOnce(true).setOngoing(true).build()
     open fun state(s:String){
         prefs.edit().putString("state",s).apply()
-        nm.notify(40,note(s))
         log(s)
     }
     fun wifi()=cm.allNetworks.firstOrNull { n ->
@@ -48,7 +47,9 @@ open class Collect: Service() {
         val c=connection(net,path,store,"HEAD")
         return try { if(c.responseCode==200)c.contentLengthLong else -1L }finally{c.disconnect()}
     }
+    private var cameraConnected=false
     fun collect(net:Network){
+        cameraConnected=true
         check(cm.getNetworkCapabilities(net)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)==true)
         fun openSession(quick:Boolean, first:Boolean=false)=CameraSession({msg->if(msg.contains("files (batch")||msg.startsWith("udp-count")||msg.startsWith("camera-"))log(msg.take(75))},network=net,quickList=quick,reopenStale=first)
         var session=openSession(true, first=true)
@@ -132,6 +133,7 @@ open class Collect: Service() {
         }finally{runCatching{session.close()}}
     }
     fun runOnce(delay:Boolean, detectedDevice:android.bluetooth.BluetoothDevice?=null){
+        cameraConnected=false
         busyResult=false
         emptyResult=false
         try {
@@ -149,17 +151,23 @@ open class Collect: Service() {
                 Thread.sleep(1800)
                 Direct(this).use{it.run()}
             }
+            Issues.clear(this,Issues.CAMERA)
         }catch(e:Exception){
             busyResult=e.message=="촬영 중"
             log("cause="+generateSequence<Throwable>(e){it.cause}.take(4).joinToString("/"){it.javaClass.simpleName+if(it is android.system.ErrnoException)"-"+it.errno else ""})
             log("error "+e.javaClass.simpleName+" "+e.stackTrace.firstOrNull{it.className.contains("pocketrelay")||it.className.contains("osmosis")})
-            state(when(e.message){
+            val waiting=CameraAlert.waiting(detectedDevice!=null,cameraConnected,e)
+            val message=if(waiting) "포켓4 연결 대기 중" else when(e.message){
                 "촬영 중" -> "촬영 중 · 다음 확인까지 대기"
                 "카메라 상태 미확인","상태 미확인" -> "촬영 상태 확인 대기"
                 else -> if(e is Direct.LinkLost || e is java.util.concurrent.TimeoutException)
                     "포켓4 연결 대기 · 카메라 전원과 승인 상태를 확인하세요"
                     else "카메라 수집 중단 · 연결과 파일 확인 필요"
-            })
+            }
+            state(message)
+            if(waiting) log("standby")
+            else if(!busyResult && e.message!="촬영 중 또는 크기 변경")
+                Issues.report(this,Issues.CAMERA,message)
         }
         if(out.listFiles()!!.none{it.extension=="MP4" && it.name !in old && !prefs.getBoolean("sent:"+it.name,false)})return
         state("갤럭시 저장 완료 · 일반 Wi-Fi 복귀 대기")
@@ -192,11 +200,15 @@ open class Collect: Service() {
         running=true
         active=true
         nm.createNotificationChannel(NotificationChannel("collect","촬영본 수집",NotificationManager.IMPORTANCE_LOW))
-        startForeground(40,note("연결 확인 중"),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        startForeground(40,note("촬영본 수집 중"),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        Issues.register(this)
         Thread{
             val wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"PocketRelay:collect")
             wake.acquire(600000)
-            try{runOnce(intent?.getBooleanExtra("delay",false)==true)}catch(e:Exception){log("stopped "+e.javaClass.simpleName)}
+            try{runOnce(intent?.getBooleanExtra("delay",false)==true)}catch(e:Exception){
+                log("stopped "+e.javaClass.simpleName)
+                Issues.report(this,Issues.CAMERA,"수집이 중단됐습니다. 연결과 저장 공간을 확인하세요.")
+            }
             finally{if(wake.isHeld)wake.release();active=false;running=false;stopSelf();testFinished=true}
         }.start()
         return START_NOT_STICKY

@@ -62,6 +62,7 @@ public class Relay extends JobService {
                 int count=0;
                 boolean cellular=Mobile.isCellular(this);
                 boolean deferred=false;
+                boolean previewFailed=false;
                 Set<String> old=new HashSet<>();
                 try(BufferedReader b=new BufferedReader(new InputStreamReader(getAssets().open("baseline.txt")))){
                     String name;while((name=b.readLine())!=null)old.add(name);
@@ -72,7 +73,7 @@ public class Relay extends JobService {
                     if(!f.isFile()||!f.getName().matches("DJI_[0-9]{14}_[0-9]{4,6}_D[.]MP4"))continue;
                     if(cellular){
                         deferred=true;
-                        if(!stopped)Mobile.preview(this,f);
+                        if(!stopped && !Mobile.preview(this,f))previewFailed=true;
                         continue;
                     }
                     if(stopped)return false;
@@ -90,11 +91,17 @@ public class Relay extends JobService {
                     getSharedPreferences("relay",0).edit().putBoolean("sent:"+f.getName(),true).commit();
                     record("verified "+f.getName());count++;
                 }
+                if(!stopped){
+                    if(!deferred)Issues.clear(this,Issues.UPLOAD);
+                    if(previewFailed)Issues.report(this,Issues.PREVIEW,"미리보기 전송 실패 · 수신기와 모바일 연결을 확인하세요.");
+                    else Issues.clear(this,Issues.PREVIEW);
+                }
                 if(deferred)state("원본은 Wi-Fi 대기 중 · 앱에서 한 편만 모바일 전송 가능");
                 else if(count>0)state(count+"개 원본 확인 완료\n맥미니와 SHA-256 일치");
                 return !deferred;
             }catch(Exception e){
                 record("deferred "+e.getClass().getSimpleName());
+                if(!stopped)Issues.report(this,Issues.UPLOAD,"원본 전송 실패 · Wi-Fi와 맥 수신기 연결을 확인하세요.");
                 state("전송 대기 · Wi-Fi와 맥미니 연결 시 다시 시도합니다.");
                 return false;
             }

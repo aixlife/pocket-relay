@@ -115,7 +115,15 @@ final class Mobile {
                 send(c,source,source.getName(),false,size);
                 prefs(c).edit().putBoolean("sent:"+source.getName(),true).commit();
                 state(c,"맥미니 원본 확인 완료 · 이후 원본은 Wi-Fi 전용");
-            }catch(Exception e){state(c,"모바일 전송 중단 · 다음 전송은 Wi-Fi 전용");}
+                File[] remaining=new File(c.getFilesDir(),"outbox").listFiles();
+                if(remaining!=null && Arrays.stream(remaining).noneMatch(f->pending(c,f,old))){
+                    Issues.clear(c,Issues.UPLOAD);
+                    Issues.clear(c,Issues.PREVIEW);
+                }
+            }catch(Exception e){
+                state(c,"모바일 전송 중단 · 다음 전송은 Wi-Fi 전용");
+                Issues.report(c,Issues.UPLOAD,"모바일 전송 실패 · 원본은 Wi-Fi 연결 후 다시 전송합니다.");
+            }
             finally{Relay.release();if(lock.isHeld())lock.release();}
         },"mobile-once").start();
     }
