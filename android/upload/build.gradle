@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'kr.local.pocketupload'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kr.local.pocketupload'
+        minSdk 33
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+        buildConfigField 'String','MINI',groovy.json.JsonOutput.toJson(System.getenv('RELAY_MAC') ?: '')
+    }
+    buildFeatures { buildConfig true }
+}
+layout.buildDirectory.set(file(project.property('outDir')+'/upload'))

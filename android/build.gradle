@@ -1,0 +1,25 @@
+plugins {
+    id 'com.android.application' version '8.13.0'
+    id 'org.jetbrains.kotlin.android' version '2.2.20'
+}
+android {
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    namespace 'kr.local.pocketrelay'
+    compileSdk 36
+    defaultConfig {
+        buildConfigField 'String', 'CAMERA', groovy.json.JsonOutput.toJson(System.getenv('RELAY_CAMERA') ?: '')
+        buildConfigField 'String', 'FOLDER', groovy.json.JsonOutput.toJson(System.getenv('RELAY_FOLDER') ?: '')
+        buildConfigField 'long', 'REFERENCE_SIZE', (System.getenv('RELAY_SIZE') ?: '0').toLong().toString() + 'L'
+        applicationId 'kr.local.pocketrelay'
+        minSdk 33
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+}
+layout.buildDirectory.set(file(project.property('outDir')))
+android.sourceSets.main.assets.srcDir(new File(layout.buildDirectory.get().asFile, 'private-assets'))

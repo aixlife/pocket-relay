@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="kr.local.pocketupload.SEND" android:protectionLevel="signature"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <queries><package android:name="kr.local.pocketrelay"/></queries>
+    <application android:label="포켓 업로드" android:allowBackup="false">
+        <provider android:name=".Upload" android:authorities="kr.local.pocketupload"
+            android:permission="kr.local.pocketupload.SEND" android:exported="true"/>
+    </application>
+</manifest>
